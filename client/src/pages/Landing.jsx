@@ -54,14 +54,9 @@ export default function Landing() {
                 Open Dashboard
               </Link>
             ) : (
-              <>
-                <Link to="/signin?mode=register" className="btn btn--primary">
-                  Get started free
-                </Link>
-                <Link to="/signin" className="btn btn--secondary">
-                  Sign in
-                </Link>
-              </>
+              <Link to="/signin" className="btn btn--primary">
+                Get started
+              </Link>
             )}
           </div>
         </div>
