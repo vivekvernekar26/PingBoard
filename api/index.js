@@ -14,6 +14,13 @@ async function ensureDB() {
 }
 
 export default async function handler(req, res) {
-  await ensureDB();
-  return app(req, res);
+  try {
+    await ensureDB();
+    return app(req, res);
+  } catch (err) {
+    console.error('Vercel API error:', err);
+    return res.status(500).json({
+      message: err?.message || 'Database connection failed.',
+    });
+  }
 }
