@@ -271,6 +271,18 @@ Verified results:
 
 ---
 
+## AI Development Experience with Code0
+
+PingBoard was built and tested using the **Code0 AI IDE** across the full development lifecycle:
+
+1. **Project Setup & Database Models:** Scaffolded the `server` (Express + Mongoose) and `client` (React + Vite) workspaces from `PingBoard-Implementation-Plan.md`, defining `User`, `Website`, and `Check` schemas with proper indexes and validation.
+2. **REST API, Auth & Monitoring Features:** Implemented JWT authentication (including the one-click Demo Account), user-scoped website CRUD, custom check intervals/timeouts, keyword verification, SSL certificate expiry checks, webhook alerts, and SSRF protection.
+3. **Frontend UI & Landing Page:** Built the responsive Dashboard, Website Details page with SVG response-time chart, Landing page, Sign In/Register flow, dark mode toggle, and SVG logo/favicon.
+4. **Automated Testing & CI/CD:** Generated unit tests in `server/tests/checker.test.js` using `node:test` and a local HTTP test server, configured `oxlint` for both backend and frontend, and set up the GitHub Actions CI workflow (`.github/workflows/ci.yml`).
+5. **Verification & Debugging:** Ran `oxlint`, `node --test`, and `vite build` iteratively inside Code0 to resolve lint warnings, form validation edge cases, and routing behavior.
+
+---
+
 ## Known Limitations
 
 - Scheduled checks stop when the server process stops.
