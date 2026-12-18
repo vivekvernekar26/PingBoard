@@ -4,22 +4,20 @@
  
 Website owners often learn their site is down only when a customer complains. PingBoard checks monitored websites on customizable schedules, tracks response times, SSL certificate expiry, and uptime percentages, and translates HTTP, keyword, and network errors into plain-language next steps.
  
+**Live Demo:** https://pingboard26.vercel.app/ *(Demo Account: `demo@pingboard.app` / `demo1234` or one-click **Continue with Demo Account** on `/signin`)*
+ 
 ---
  
 ## Screenshots
- 
-> Add your images to `docs/screenshots/` and replace the placeholders below.
- 
+
 | Screen | Screenshot |
 |---|---|
-| Landing page | `![Landing page](docs/screenshots/landing.png)` |
-| Dashboard with Up, Slow and Down sites | `![Dashboard](docs/screenshots/dashboard.png)` |
-| Website details with response time chart | `![Details](docs/screenshots/details.png)` |
-| Plain-language failure reason | `![Failure reason](docs/screenshots/failure-reason.png)` |
-| Dark mode | `![Dark mode](docs/screenshots/dark-mode.png)` |
- 
-**Demo video:** [ADD LINK HERE]
- 
+| Landing page (Hero & How it works) | ![Landing page](assets/Screenshot%20From%202026-12-18%2014-16-49.png) |
+| Landing page (Features & Diagnostics) | ![Features and diagnostics](assets/Screenshot%20From%202026-12-18%2014-16-57.png) |
+| Sign In / Create Account & Demo Login | ![Sign In](assets/Screenshot%20From%202026-12-18%2014-17-04.png) |
+| Dashboard (Summary, Form & Filter Toolbar) | ![Dashboard](assets/Screenshot%20From%202026-12-18%2014-17-48.png) |
+| Monitored Website Cards (SSL, Latency & Actions) | ![Website cards](assets/Screenshot%20From%202026-12-18%2014-17-52.png) |
+
 ---
  
 ## Features
