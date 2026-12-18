@@ -6,6 +6,7 @@ import {
   getWebsiteChecks,
 } from '../api/websites.js';
 import StatusBadge from '../components/StatusBadge.jsx';
+import ResponseTimeChart from '../components/ResponseTimeChart.jsx';
 
 export default function WebsiteDetails() {
   const { id } = useParams();
@@ -68,7 +69,7 @@ export default function WebsiteDetails() {
       <main className="container">
         <div className="banner banner--error" role="alert">
           <span>{error}</span>
-          <Link to="/" className="btn btn--secondary">
+          <Link to="/dashboard" className="btn btn--secondary">
             Back to Dashboard
           </Link>
         </div>
@@ -82,7 +83,7 @@ export default function WebsiteDetails() {
   return (
     <main className="container">
       <div className="details-nav">
-        <Link to="/" className="btn btn--secondary">
+        <Link to="/dashboard" className="btn btn--secondary">
           &larr; Back to Dashboard
         </Link>
         <button
@@ -134,7 +135,27 @@ export default function WebsiteDetails() {
                 : '—'}
             </dd>
           </div>
+          <div>
+            <dt>Check schedule</dt>
+            <dd>
+              Every {website.checkIntervalMinutes || 5}m ({website.timeoutSeconds || 10}s timeout)
+            </dd>
+          </div>
+          <div>
+            <dt>SSL certificate</dt>
+            <dd>
+              {website.sslDaysRemaining != null
+                ? `${website.sslDaysRemaining} days left`
+                : '—'}
+            </dd>
+          </div>
         </dl>
+
+        {website.sslWarning && (
+          <p className="website-card__warning">
+            <strong>SSL warning:</strong> {website.sslWarning}
+          </p>
+        )}
 
         {website.lastReason && (
           <p className="website-card__reason">
@@ -142,6 +163,8 @@ export default function WebsiteDetails() {
           </p>
         )}
       </section>
+
+      <ResponseTimeChart checks={checks} />
 
       <section className="card">
         <h2>Check history (latest 50)</h2>

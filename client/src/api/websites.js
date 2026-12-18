@@ -1,8 +1,15 @@
+import { getStoredToken } from './auth.js';
+
 const BASE = '/api/websites';
 
 async function request(url, options = {}) {
+  const token = getStoredToken();
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...options.headers },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
     ...options,
   });
 
@@ -47,6 +54,12 @@ export function deleteWebsite(id) {
 
 export function checkWebsite(id) {
   return request(`${BASE}/${id}/check`, {
+    method: 'POST',
+  });
+}
+
+export function checkAllWebsites() {
+  return request(`${BASE}/check-all`, {
     method: 'POST',
   });
 }

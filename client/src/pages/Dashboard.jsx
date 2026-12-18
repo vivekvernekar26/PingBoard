@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  checkAllWebsites,
   checkWebsite,
   createWebsite,
   deleteWebsite,
@@ -11,6 +12,7 @@ import WebsiteForm from '../components/WebsiteForm.jsx';
 import WebsiteCard from '../components/WebsiteCard.jsx';
 
 const POLL_INTERVAL_MS = 30_000;
+const STATUS_FILTERS = ['All', 'Up', 'Slow', 'Down', 'Pending'];
 
 export default function Dashboard() {
   const [websites, setWebsites] = useState([]);
@@ -18,7 +20,10 @@ export default function Dashboard() {
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [checkingAll, setCheckingAll] = useState(false);
   const [busyIds, setBusyIds] = useState(() => new Set());
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
 
   const loadWebsites = useCallback(async ({ silent = false } = {}) => {
     if (!silent) {
@@ -105,6 +110,19 @@ export default function Dashboard() {
     }
   }
 
+  async function handleCheckAll() {
+    setCheckingAll(true);
+    setError(null);
+    try {
+      const updatedList = await checkAllWebsites();
+      setWebsites(updatedList);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCheckingAll(false);
+    }
+  }
+
   async function handleDelete(id) {
     setBusy(id, true);
     setError(null);
@@ -121,6 +139,17 @@ export default function Dashboard() {
     }
   }
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredWebsites = websites.filter((site) => {
+    const matchesStatus =
+      statusFilter === 'All' || (site.lastStatus || 'Pending') === statusFilter;
+    const matchesQuery =
+      !normalizedQuery ||
+      site.name.toLowerCase().includes(normalizedQuery) ||
+      site.url.toLowerCase().includes(normalizedQuery);
+    return matchesStatus && matchesQuery;
+  });
+
   return (
     <main className="container">
       <SummaryBar websites={websites} />
@@ -132,6 +161,42 @@ export default function Dashboard() {
         onCancel={() => setEditing(null)}
         submitting={submitting}
       />
+
+      {websites.length > 0 && (
+        <section className="card toolbar" aria-label="Filter and bulk actions">
+          <div className="toolbar__left">
+            <input
+              type="search"
+              className="search-input"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by name or URL..."
+              aria-label="Search websites"
+            />
+            <div className="filter-pills" role="group" aria-label="Filter by status">
+              {STATUS_FILTERS.map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  className={`filter-pill ${statusFilter === status ? 'filter-pill--active' : ''}`}
+                  onClick={() => setStatusFilter(status)}
+                >
+                  {status}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={handleCheckAll}
+            disabled={checkingAll}
+          >
+            {checkingAll ? 'Checking all...' : 'Check all now'}
+          </button>
+        </section>
+      )}
 
       {error && (
         <div className="banner banner--error" role="alert">
@@ -152,16 +217,20 @@ export default function Dashboard() {
         <div className="card state-msg">
           <p>No websites monitored yet. Add one above to get started.</p>
         </div>
+      ) : filteredWebsites.length === 0 ? (
+        <div className="card state-msg">
+          <p>No websites match your search or status filter.</p>
+        </div>
       ) : (
         <section className="website-grid" aria-label="Monitored websites">
-          {websites.map((site) => (
+          {filteredWebsites.map((site) => (
             <WebsiteCard
               key={site._id}
               website={site}
               onCheck={handleCheck}
               onEdit={setEditing}
               onDelete={handleDelete}
-              busy={busyIds.has(site._id)}
+              busy={checkingAll || busyIds.has(site._id)}
             />
           ))}
         </section>

@@ -23,6 +23,10 @@ const checkSchema = new mongoose.Schema({
     type: String,
     default: null,
   },
+  keywordMatched: {
+    type: Boolean,
+    default: null,
+  },
   checkedAt: {
     type: Date,
     default: Date.now,

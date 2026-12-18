@@ -49,6 +49,17 @@ export default function WebsiteCard({
         <StatusBadge status={website.lastStatus} />
       </div>
 
+      <div className="website-card__tags">
+        <span className="tag">Every {website.checkIntervalMinutes || 5}m</span>
+        {website.sslDaysRemaining != null && (
+          <span className={`tag ${website.sslWarning ? 'tag--warn' : ''}`}>
+            SSL: {website.sslDaysRemaining}d
+          </span>
+        )}
+        {website.expectedKeyword && <span className="tag">Keyword</span>}
+        {website.alertWebhookUrl && <span className="tag">Webhook</span>}
+      </div>
+
       <dl className="website-card__meta">
         <div>
           <dt>Response time</dt>
@@ -63,6 +74,10 @@ export default function WebsiteCard({
           <dd>{formatTime(website.lastCheckedAt)}</dd>
         </div>
       </dl>
+
+      {website.sslWarning && (
+        <p className="website-card__warning">{website.sslWarning}</p>
+      )}
 
       {website.lastReason && (
         <p className="website-card__reason">{website.lastReason}</p>

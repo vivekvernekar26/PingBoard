@@ -13,7 +13,7 @@ function assertValidId(id) {
 
 export async function listWebsites(req, res, next) {
   try {
-    const websites = await Website.find().sort({ createdAt: -1 });
+    const websites = await Website.find({ userId: req.user.id }).sort({ createdAt: -1 });
     res.json(websites);
   } catch (err) {
     next(err);
@@ -28,8 +28,13 @@ export async function createWebsite(req, res, next) {
     }
 
     const website = await Website.create({
+      userId: req.user.id,
       name: validation.name,
       url: validation.url,
+      checkIntervalMinutes: validation.checkIntervalMinutes,
+      timeoutSeconds: validation.timeoutSeconds,
+      expectedKeyword: validation.expectedKeyword,
+      alertWebhookUrl: validation.alertWebhookUrl,
     });
     res.status(201).json(website);
   } catch (err) {
@@ -40,7 +45,7 @@ export async function createWebsite(req, res, next) {
 export async function getWebsite(req, res, next) {
   try {
     assertValidId(req.params.id);
-    const website = await Website.findById(req.params.id);
+    const website = await Website.findOne({ _id: req.params.id, userId: req.user.id });
     if (!website) {
       throw new AppError('Website not found.', 404);
     }
@@ -71,7 +76,7 @@ export async function updateWebsite(req, res, next) {
       throw new AppError(validation.error, 400);
     }
 
-    const website = await Website.findById(req.params.id);
+    const website = await Website.findOne({ _id: req.params.id, userId: req.user.id });
     if (!website) {
       throw new AppError('Website not found.', 404);
     }
@@ -79,6 +84,10 @@ export async function updateWebsite(req, res, next) {
     const urlChanged = website.url !== validation.url;
     website.name = validation.name;
     website.url = validation.url;
+    website.checkIntervalMinutes = validation.checkIntervalMinutes;
+    website.timeoutSeconds = validation.timeoutSeconds;
+    website.expectedKeyword = validation.expectedKeyword;
+    website.alertWebhookUrl = validation.alertWebhookUrl;
 
     if (urlChanged) {
       await Check.deleteMany({ websiteId: website._id });
@@ -87,6 +96,9 @@ export async function updateWebsite(req, res, next) {
       website.lastResponseTime = null;
       website.lastReason = null;
       website.lastCheckedAt = null;
+      website.sslDaysRemaining = null;
+      website.sslExpiresAt = null;
+      website.sslWarning = null;
     }
 
     await website.save();
@@ -99,7 +111,7 @@ export async function updateWebsite(req, res, next) {
 export async function deleteWebsite(req, res, next) {
   try {
     assertValidId(req.params.id);
-    const website = await Website.findById(req.params.id);
+    const website = await Website.findOne({ _id: req.params.id, userId: req.user.id });
     if (!website) {
       throw new AppError('Website not found.', 404);
     }
@@ -112,10 +124,21 @@ export async function deleteWebsite(req, res, next) {
   }
 }
 
+export async function checkAllWebsites(req, res, next) {
+  try {
+    const websites = await Website.find({ userId: req.user.id }).sort({ createdAt: -1 });
+    await Promise.allSettled(websites.map((website) => runCheck(website)));
+    const updated = await Website.find({ userId: req.user.id }).sort({ createdAt: -1 });
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function checkWebsiteNow(req, res, next) {
   try {
     assertValidId(req.params.id);
-    const website = await Website.findById(req.params.id);
+    const website = await Website.findOne({ _id: req.params.id, userId: req.user.id });
     if (!website) {
       throw new AppError('Website not found.', 404);
     }
@@ -130,7 +153,7 @@ export async function checkWebsiteNow(req, res, next) {
 export async function getWebsiteChecks(req, res, next) {
   try {
     assertValidId(req.params.id);
-    const website = await Website.findById(req.params.id);
+    const website = await Website.findOne({ _id: req.params.id, userId: req.user.id });
     if (!website) {
       throw new AppError('Website not found.', 404);
     }

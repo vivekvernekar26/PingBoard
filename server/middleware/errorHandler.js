@@ -11,7 +11,11 @@ export function errorHandler(err, req, res, next) {
   }
 
   if (err.code === 11000) {
-    return res.status(409).json({ message: 'This URL is already being monitored.' });
+    const isEmail = Boolean(err.keyPattern?.email);
+    const message = isEmail
+      ? 'An account with this email already exists.'
+      : 'This URL is already being monitored.';
+    return res.status(409).json({ message });
   }
 
   if (err.name === 'ValidationError') {

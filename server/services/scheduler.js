@@ -4,6 +4,12 @@ import { runCheck } from './checker.js';
 
 let isRunning = false;
 
+function isWebsiteDue(website, nowMs) {
+  if (!website.lastCheckedAt) return true;
+  const intervalMs = (website.checkIntervalMinutes || 5) * 60_000;
+  return nowMs - new Date(website.lastCheckedAt).getTime() >= intervalMs;
+}
+
 export async function runScheduledChecks() {
   if (isRunning) {
     return;
@@ -12,7 +18,9 @@ export async function runScheduledChecks() {
   isRunning = true;
   try {
     const websites = await Website.find();
-    await Promise.allSettled(websites.map((website) => runCheck(website)));
+    const nowMs = Date.now();
+    const dueWebsites = websites.filter((site) => isWebsiteDue(site, nowMs));
+    await Promise.allSettled(dueWebsites.map((website) => runCheck(website)));
   } catch (err) {
     console.error('Scheduled check run failed:', err.message);
   } finally {
@@ -21,5 +29,5 @@ export async function runScheduledChecks() {
 }
 
 export function startScheduler() {
-  return cron.schedule('*/5 * * * *', runScheduledChecks);
+  return cron.schedule('* * * * *', runScheduledChecks);
 }

@@ -1,4 +1,7 @@
 import Check from '../models/Check.js';
+import { assertSafeUrl } from '../utils/ssrfGuard.js';
+import { checkSslCertificate } from '../utils/sslCheck.js';
+import { sendStatusAlert } from './notifier.js';
 
 const TIMEOUT_MS = 10_000;
 const SLOW_MS = 2_000;
@@ -21,40 +24,92 @@ function httpReason(code) {
   return `Request failed with status ${code}.`;
 }
 
-export async function checkUrl(url, { timeoutMs = TIMEOUT_MS, slowMs = SLOW_MS } = {}) {
+export async function checkUrl(
+  url,
+  {
+    timeoutMs = TIMEOUT_MS,
+    slowMs = SLOW_MS,
+    expectedKeyword = '',
+    allowPrivateNetwork = false,
+  } = {}
+) {
   const start = Date.now();
   try {
+    if (!allowPrivateNetwork) {
+      await assertSafeUrl(url);
+    }
+
     const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     const responseTime = Date.now() - start;
-    await res.body?.cancel();
 
     if (res.status >= 400) {
+      await res.body?.cancel();
       return {
         status: 'Down',
         statusCode: res.status,
         responseTime,
         reason: httpReason(res.status),
+        keywordMatched: null,
       };
     }
 
+    let keywordMatched = null;
+    if (expectedKeyword) {
+      const bodyText = await res.text();
+      keywordMatched = bodyText.toLowerCase().includes(expectedKeyword.toLowerCase());
+      if (!keywordMatched) {
+        return {
+          status: 'Down',
+          statusCode: res.status,
+          responseTime,
+          reason: `Expected keyword "${expectedKeyword}" was not found on the page.`,
+          keywordMatched: false,
+        };
+      }
+    } else {
+      await res.body?.cancel();
+    }
+
     const status = responseTime > slowMs ? 'Slow' : 'Up';
-    return { status, statusCode: res.status, responseTime, reason: null };
+    return { status, statusCode: res.status, responseTime, reason: null, keywordMatched };
   } catch (err) {
+    if (err.code === 'SSRF_BLOCKED') {
+      return {
+        status: 'Down',
+        statusCode: null,
+        responseTime: Date.now() - start,
+        reason: err.message,
+        keywordMatched: null,
+      };
+    }
+
+    const timeoutSeconds = Math.round(timeoutMs / 1000);
     const reason =
       err.name === 'TimeoutError'
-        ? 'No response within 10 seconds.'
+        ? `No response within ${timeoutSeconds} seconds.`
         : NETWORK_REASONS[err.cause?.code] ?? 'Could not reach the website.';
     return {
       status: 'Down',
       statusCode: null,
       responseTime: Date.now() - start,
       reason,
+      keywordMatched: null,
     };
   }
 }
 
 export async function runCheck(website) {
-  const result = await checkUrl(website.url);
+  const previousStatus = website.lastStatus;
+  const timeoutMs = (website.timeoutSeconds || 10) * 1000;
+
+  const [result, sslInfo] = await Promise.all([
+    checkUrl(website.url, {
+      timeoutMs,
+      expectedKeyword: website.expectedKeyword || '',
+    }),
+    checkSslCertificate(website.url),
+  ]);
+
   const checkedAt = new Date();
 
   await Check.create({
@@ -63,6 +118,7 @@ export async function runCheck(website) {
     statusCode: result.statusCode,
     responseTime: result.responseTime,
     reason: result.reason,
+    keywordMatched: result.keywordMatched,
     checkedAt,
   });
 
@@ -71,7 +127,12 @@ export async function runCheck(website) {
   website.lastResponseTime = result.responseTime;
   website.lastReason = result.reason;
   website.lastCheckedAt = checkedAt;
+  website.sslDaysRemaining = sslInfo.sslDaysRemaining;
+  website.sslExpiresAt = sslInfo.sslExpiresAt;
+  website.sslWarning = sslInfo.sslWarning;
   await website.save();
+
+  await sendStatusAlert(website, previousStatus, result);
 
   return website;
 }
